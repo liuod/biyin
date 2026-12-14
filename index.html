@@ -21,7 +21,30 @@ h3{margin:14px 0 0}
 #quiz p{margin-top:6px}
 .mistake{padding:10px;width:100%;border-bottom:1px solid #ddd;border-radius:0}
 .test .library{display:none}.library{font-size:15px;color:#006c66;padding:9px 14px;margin-top:10px;background:#edf9f7}.meter{margin-top:12px}.duo{display:grid;grid-template-columns:2.6fr 1fr;gap:8px}.duo button{font-size:16px}.topics{display:grid;grid-template-columns:1fr 1fr}dialog .words button{display:block;width:100%;border-radius:10px;font-size:16px}dialog .words span{float:right;font-weight:400}.topic{font-weight:700;color:teal}.row .ending{font-size:24px}.words{max-height:36svh;overflow:auto}dialog .topics button{font-size:14px}
-</style>
+
+.row button.ok,.row button.bad{opacity:1;position:relative;border:3px solid currentColor;padding:11px 0}
+.row button.ok,.good{color:#00664f;background:#ddfaef}
+.row button.bad,.wrong{color:#ad232c;background:#ffe7e5}
+.row button.ok:after,.row button.bad:after{content:'✓';position:absolute;right:-5px;top:-10px;width:29px;line-height:29px;border-radius:50%;background:#00775c;color:white}
+.row button.bad:after{content:'✕';background:#c43139}
+.row button:is(.ok,.bad) span{color:inherit}
+.verdict,.medal{border-radius:18px;margin:16px 0 0;padding:15px 12px;font-weight:650}
+.verdict strong{display:block;font-size:24px;line-height:1.3}
+.compare{display:flex;gap:8px;margin-top:10px}
+.compare>div{background:white;padding:9px 3px;flex:1;border-radius:12px;font-size:14px;min-width:0;overflow-wrap:anywhere}
+.compare b{display:block;font-size:20px;line-height:1.35}
+.verdict .cue{font-size:15px;color:#193c3e;margin-top:10px;font-weight:500}
+.verdict button{background:none;color:#006450;padding:8px 10px 0}
+.medal{background:#006f66;color:white;margin-bottom:14px}
+.medal strong{font-size:46px;line-height:1.25;display:block}
+.medal .compare>div{font-size:17px;font-weight:750}
+.medal .compare b{font-size:26px}
+.priority{border-radius:14px;padding:10px;font-size:19px}
+td:last-child{font-weight:800}
+.mistake{margin-top:6px;border-radius:12px;background:#fff2ef}
+.mistake del{color:#a52423}.mistake b{color:#00654d}
+@media(prefers-reduced-motion:no-preference){.verdict,.medal{animation:appear .22s ease-out}@keyframes appear{from{transform:translateY(5px)}}}
+#feedback,#result{scroll-margin-bottom:20px}</style>
 <main><header><b>鼻音小站</b><button id="book" onclick="review()">错题本</button><button aria-label="帮助" onclick="help()">?</button></header><section><button id="entry" onclick="launch()">🏆　测测你的疆普有多标准　›</button><div id="quiz" hidden></div><nav></nav><button class="library" onclick="library()">选词练习 · 152 个字词　›</button><article></article><div id="note" role="status"></div><button class="link" onclick="tips()">💡 <u>发音技巧</u> 〉</button></section></main>
 <dialog></dialog>
 <script>
@@ -67,7 +90,7 @@ function render(){
  let area=$('article')
  $('.library').textContent=region===null?'选词练习 · 152 个字词　›':themes[region][0]+' · 换主题　›'
  if(idx===deck.length){
- area.innerHTML='<h1>'+names[mode]+'完成</h1><p>'+(mode===1?'自评已掌握 ':'答对 ')+score+' / '+idx+'</p>'+btn(mode===2?'换一组听辨':'同组练'+names[mode+1],mode===2?'mode=0;fresh()':'switchTo('+(mode+1)+')')+'<button class="link" onclick="fresh()">换一组继续'+names[mode]+'</button>';return}
+ area.innerHTML='<h1>'+names[mode]+'完成</h1>'+medal(score,idx,mode===1)+btn(mode===2?'换一组听辨':'同组练'+names[mode+1],mode===2?'mode=0;fresh()':'switchTo('+(mode+1)+')')+'<button class="link" onclick="fresh()">换一组继续'+names[mode]+'</button>';return}
  id=deck[idx];w=flat[id];let solo=id>=72
  area.innerHTML='<div class="meter">'+(idx+1)+'/'+deck.length+'<div><i style="width:'+100*(idx+1)/deck.length+'%"></i></div></div><h1>'+[solo?'「'+w[0][w[2]]+'」怎么收尾？':'你听到的是？',w[0]+'<small>'+w[1]+'</small>','拼出「'+w[0]+'」'][mode]+'</h1><div class="player"><button aria-label="播放示范" onclick="play()"><strong>▶</strong><div class="wave">'+[20,38,67,35,45,74,100,66,44,32,62,37,19].map((n,i)=>'<i style="height:'+n+'%;animation-delay:-'+i*.13+'s"></i>').join('')+'</div></button><button aria-label="切换语速" onclick="speed(this)">'+rateTitle()+' ▾</button></div><div id="task"></div><div id="feedback" aria-live="polite"></div>'
  $('#task').innerHTML=mode===0&&solo?'<p>听「'+w[0]+'」，判断第 '+(w[2]+1)+' 个字的韵尾。</p><div class="row"><button id="a0" onclick="choose(0)">前鼻音 n</button><button id="a1" onclick="choose(1)">后鼻音 ng</button></div>':mode===0?'<div class="row">'+pairs[id>>1].map((a,i)=>'<button id="a'+i+'" onclick="choose('+i+')"><b>'+a[0]+'</b><span>'+a[1]+'</span></button>').join('')+'</div>':mode===1?'<p>'+tip(w)+'</p><div class="row"><button id="mic" onclick="record()">开始录音</button><button id="listen" disabled onclick="play(-1)">回听录音</button></div><p id="msg">录音仅供本次对比，最长 5 秒</p><div class="row"><button onclick="answer(false)">还要练</button><button onclick="answer(true)">我读准了</button></div>':'<form onsubmit="check(event)"><input required aria-label="拼音" placeholder="用英文字母输入全拼，不用声调" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"><button class="cta">检查拼写</button></form>'
@@ -75,13 +98,21 @@ function render(){
 function choose(i){let n=(id&~1)+i;if(done)return play(id>=72?id:n);if(!heard){$('#note').textContent='先点播放，听完再选。';return}
  let correct=id>=72?Number(syll(id).endsWith('g')):id%2;$('#a'+i).className=i===correct?'ok':'bad';$('#a'+correct).className='ok';answer(i===correct)}
 function check(e){e.preventDefault();let v=plain($('input').value);if(!/^[a-z]+$/.test(v)){$('#note').textContent='请切换英文键盘，输入整个词的拼音。';return}answer(v===plain(w[1]))}
+function medal(points,total,self=false){
+ const pct=Math.round(points*100/total)
+ return '<div class="medal">'+(self?'跟读自评':points===total?'🏆 全部答对！':'本轮正确率')+'<strong>'+pct+'%</strong><div class="compare"><div class="good">'+(self?'已掌握':'✓ 答对')+'<b>'+points+' 题</b></div><div class="'+(points===total?'good':'wrong')+'">'+(self?'待练习':'答错')+'<b>'+(total-points)+' 题</b></div></div></div>'
+}
+function verdict(n,ok,guess,self=false){
+ const a=flat[n], title=self?(ok?'✓ 已掌握':'再练一下'):ok?'✓ 答对了！':'✕ 答错了'
+ return '<div class="verdict '+(ok?'good':'wrong')+'"><strong>'+title+'</strong><div class="compare">'+(!ok&&!self?'<div class="wrong">你的答案<b>'+guess+'</b></div>':'')+'<div class="good">'+(self?'示范':ok?'正确读音':'正确答案')+'<b>'+a[0]+'<br>'+a[1]+'</b></div></div><div class="cue">'+tip(a)+'</div><button onclick="play('+n+')">▶ 再听正确读音</button>'+(!ok&&n<72&&!self?'<button onclick="play('+(n^1)+')">▶ 听对比词</button>':'')+'</div>'
+}
 function answer(ok){
  if(done||busy)return;done=true;$('#note').textContent=''
  if(ok){score++;miss=miss.filter(n=>n!==id)}else if(!miss.includes(id))miss.push(id)
  save()
- if(mode===2)$('#task').innerHTML='<p>你的输入　'+plain($('input').value)+'</p>'
- if(mode===1)$('#task').innerHTML=''
- $('#feedback').innerHTML='<p><b>'+(mode===1?(ok?'自评已掌握':'已加入错题本'):(ok?'答对了！':'再记一下　')+w[0]+' '+w[1])+'</b></p><p>'+tip(w)+'</p>'+(mode===0&&id<72?'<p>点上面的词，反复对比两个读音。</p>':'')+btn(idx+1===deck.length?'查看结果':'下一题','idx++;render();scrollTo(0,0)')
+ const guess=mode===2?plain($('input').value):id>=72?(syll(id).endsWith('g')?'前鼻音 n':'后鼻音 ng'):flat[id^1][0]+'<br>'+flat[id^1][1]
+ if(mode!==0)$('#task').innerHTML=''
+ $('#feedback').innerHTML=verdict(id,ok,guess,mode===1)+btn(idx+1===deck.length?'查看结果':'下一题','idx++;render();scrollTo(0,0)')
  $('#feedback').scrollIntoView({block:'nearest'})
 }
 async function record(){
@@ -146,8 +177,8 @@ function grade(choice){
  answers.push((j<12?0:256)+n+(choice===n?0:128))
  if(n!==choice&&!miss.includes(n)){miss.push(n);save()}
  $('#quiz form')?.remove()
- document.querySelectorAll('#quiz .row button').forEach(b=>b.disabled=true)
- $('#result').innerHTML='<p><b>'+(n===choice?'答对了！':'你选了 '+syll(choice)+'，正确的是 ')+flat[n][0]+' '+flat[n][1]+'</b></p><p>'+tip(flat[n])+'</p><button class="link" onclick="play('+n+')">▶ 听示范</button>'+btn(j===19?'查看个人报告':j===11?'进入拼写关':'下一题','question()')
+ document.querySelectorAll('#quiz .row button').forEach((b,i)=>{b.disabled=true;b.className=i===n%2?'ok':i===choice%2?'bad':''})
+ $('#result').innerHTML=verdict(n,n===choice,j<12?flat[choice][0]+'<br>'+flat[choice][1]:plain(syll(choice)))+btn(j===19?'查看个人报告':j===11?'进入拼写关':'下一题','question()')
  $('#result').scrollIntoView({block:'nearest'})
 }
 function summary(){
@@ -161,7 +192,7 @@ function drill(){
 }
 function report(){
  const {rows,bad,score,listen,type,focus}=summary()
- page('<div class="spread"><b>我的前后鼻音报告</b><button onclick="home()">返回练习</button></div><div class="points">'+score+' <small>/ 20</small></div>听辨 '+listen+' / 12　 ·　 拼写 '+type+' / 8<table><tr><th>韵尾</th><th>听辨</th><th>拼写</th><th>总计</th></tr>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i?' / '+(i===3?5:i===1?3:2):'')+'</td>').join('')+'</tr>').join('')+'</table><h3>'+focus+'</h3><p>'+(bad.length?(listen*8<type*12?'先交替听词对，再遮住拼音盲听。':type*12<listen*8?'先默写出错的字，再检查末尾有没有 g。':'先听示范，再跟读并默写错词。'):'换一组词音再试试。')+'</p>'+btn('分享给朋友','shareCard()')+'<div class="row">'+(bad.length?'<button onclick="drill()">复练错词</button>':'')+'<button onclick="begin()">再挑战一次</button></div><p>仅反映本轮听辨和拼写表现</p>'+(bad.length?'<h3>错题回顾 · 点词听示范</h3>'+bad.map(x=>'<button class="mistake" onclick="play('+(x&127)+')">'+(x<256?'听辨':'拼写')+'　▶ '+flat[x&127][0]+'　'+syll((x&127)^1)+' → '+syll(x&127)+'</button>').join(''):''))
+ page('<div class="spread"><b>我的前后鼻音报告</b><button onclick="home()">返回练习</button></div>'+medal(score,20)+'听辨 '+listen+' / 12　 ·　 拼写 '+type+' / 8<table><tr><th>韵尾</th><th>听辨</th><th>拼写</th><th>总计</th></tr>'+rows.map(r=>'<tr>'+r.map((v,i)=> '<td class="'+(i===3?(v===5?'good':'wrong'):'')+'">'+v+(i?' / '+(i===3?5:i===1?3:2):'')+'</td>').join('')+'</tr>').join('')+'</table><h3 class="priority '+(bad.length?'wrong':'good')+'">'+focus+'</h3><p>'+(bad.length?(listen*8<type*12?'先交替听词对，再遮住拼音盲听。':type*12<listen*8?'先默写出错的字，再检查末尾有没有 g。':'先听示范，再跟读并默写错词。'):'换一组词音再试试。')+'</p>'+btn('分享给朋友','shareCard()')+'<div class="row">'+(bad.length?'<button onclick="drill()">复练错词</button>':'')+'<button onclick="begin()">再挑战一次</button></div><p>仅反映本轮听辨和拼写表现</p>'+(bad.length?'<h3>错题回顾 · 点词听示范</h3>'+bad.map(x=>'<button class="mistake" onclick="play('+(x&127)+')">'+(x<256?'听辨':'拼写')+'　▶ '+flat[x&127][0]+'　<del>'+syll((x&127)^1)+'</del> → <b>'+syll(x&127)+'</b></button>').join(''):''))
 }
 async function shareCard(){
  let {rows,score,listen,type,focus}=summary()
@@ -170,9 +201,9 @@ async function shareCard(){
  let img=new Image();img.src=getComputedStyle($('header')).backgroundImage.slice(5,-2);await img.decode()
  g.drawImage(img,0,-37,450,300);g.fillStyle='white';g.beginPath();g.roundRect(0,225,450,460,25);g.fill()
  function label(t,y,size,color='#082e30',x=225){g.fillStyle=color;g.textAlign='center';g.font='bold '+size+'px system-ui, sans-serif';g.fillText(t,x,y)}
- label('鼻音小站',36,20,'white',65);label('我的疆普挑战成绩',268,23);label(score+' / 20',334,56,'#008879');label('听辨 '+listen+' / 12     ·     拼写 '+type+' / 8',370,18)
- rows.forEach(([e,a,b,n],i)=>{let y=410+32*i;label(e,y,18,'#075654',65);label(n+'/5',y,17,'#075654',382);for(let j=0;j<5;j++){g.fillStyle=j<n?'#00af9a':'#deeeeb';g.fillRect(110+j*47,y-12,43,12)}})
- label(focus,551,19);label('测测你的疆普有多标准',604,23,'#007f75');label('前后鼻音听辨与拼写练习 · 仅代表本轮表现',635,14,'#526164')
+ label('鼻音小站',36,20,'white',65);label('我的疆普挑战成绩',268,23);label(score*5+'%',332,53,'#007467',119);label('答对 '+score+' 题',304,19,'#007467',310);label('答错 '+(20-score)+' 题',335,19,score===20?'#007467':'#b32630',310);label('听辨 '+listen+' / 12     ·     拼写 '+type+' / 8',370,18)
+ rows.forEach(([e,a,b,n],i)=>{let y=410+32*i;label(e,y,18,'#075654',65);label(n+'/5',y,17,'#075654',382);for(let j=0;j<5;j++){g.fillStyle=j<n?'#009982':'#ffaaa2';g.fillRect(110+j*47,y-12,43,12)}})
+ label(focus,551,19,score===20?"#007467":"#af2928");label('测测你的疆普有多标准',604,23,'#007f75');label('前后鼻音听辨与拼写练习 · 仅代表本轮表现',635,14,'#526164')
  let blob=await new Promise(r=>c.toBlob(r));posterFile=new File([blob],'疆普挑战.png',{type:'image/png'})
  let can=false;try{can=navigator.canShare?.({files:[posterFile]})}catch{}
  popup('分享成绩','<img style="display:block;width:100%;max-height:46vh;object-fit:contain" alt="我的疆普挑战成绩图" src="'+c.toDataURL()+'"><p id="sharemsg">长按图片保存，或下载后发给朋友。</p>'+(can?btn('系统分享','sendPoster()'):'')+'<a download="疆普挑战.png" style="display:block;text-align:center;padding-top:12px;color:teal" href="'+c.toDataURL()+'">下载成绩图</a>')
