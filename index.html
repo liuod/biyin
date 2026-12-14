@@ -55,9 +55,9 @@ function showTheme(i){
  dialog.scrollTop=0
 }
 function fresh(){
- if(region!==null){let a=shuffle(range(region));if(region<3)a=a.filter((n,i)=>a.findIndex(t=>(n>>1)===(t>>1))===i);start(mode,a.slice(0,6));return}
- start(mode,shuffle([0,1,2].flatMap(i=>shuffle(range(i).filter(n=>n%2===0)).slice(0,2).map(n=>n+Math.floor(Math.random()*2)))))}
-function switchTo(m){if(mode!==m)start(m,deck)}
+ if(region!==null){let a=shuffle(range(region));if(region<3)a=a.filter((n,i)=>a.findIndex(t=>(n>>1)===(t>>1))===i);if(!mode&&a.length<12)a.push(...a.slice(0,12-a.length));start(mode,a.slice(0,mode===0?12:6));return}
+ start(mode,shuffle([0,1].flatMap(i=>shuffle(range(i).filter(n=>n%2===0)).slice(0,mode===0?6:3).map(n=>n+Math.floor(Math.random()*2)))))}
+function switchTo(m){if(mode!==m){if(m===0&&deck.length===6){mode=0;fresh()}else start(m,deck)}}
 function plain(s){return s.normalize('NFD').replace(/[\u0300-\u036f\s]/g,'').toLowerCase()}
 function tip(a){let p=a[1].split(' ')[a[2]],back=p.endsWith('g');return '<b>'+a[0][a[2]]+' '+p+'</b> · '+(back?'后鼻音 ng，舌尖放松，舌面后部抬起贴住软腭。':'前鼻音 n，舌尖轻抵上门牙后面的齿龈。')}
 function btn(txt,fn){return '<button class="cta" onclick="'+fn+'">'+txt+'</button>'}
@@ -103,10 +103,10 @@ function review(){popup('错题本',miss.length?'<p>点词听示范，答对后�
 function help(){popup('前后鼻音怎么练？','慢读为默认速度。点速度键切换精听和原速。选择生活主题可以听词判断指定字的韵尾。选完后点两个词对比。<p>跟读时先听示范，录下自己读的词，回听后自评。录音不上传，切题时删除。</p><p>拼写时切到英文键盘，打出整个词的拼音。三个模式共用一组词，切换后从第一题开始。</p><p>示范音由晓晓普通话神经合成语音生成。错题保存在当前浏览器。</p>')}
 function tips(){popup('感受收尾时的舌位','<b>前鼻音 · in / en</b><p>舌尖轻抵上齿龈，气流从鼻腔出来。</p><b>后鼻音 · ing / eng</b><p>舌尖放松，舌面后部抬起贴住软腭。末尾不要另读一个 g。</p><p>慢读下面两组，留意第一个字。</p>'+[0,1,6,7].map(n=>'<button onclick="play('+n+')">'+flat[n][0]+' '+flat[n][1]+'</button>').join(''))}
 let last=null,round=[],answers=[],marked=false,posterFile
-const endings=['in','ing','en','eng','an','ang']
+const endings=['in','ing','en','eng']
 const syll=i=>flat[i][1].split(' ')[flat[i][2]]
 const endOf=i=>plain(syll(i)).match(/[iea]ng?$/)[0]
-try{let a=JSON.parse(localStorage.nasalReport24);if(a?.length===24&&a.every(n=>Number.isInteger(n)&&n>=0&&n<512&&(n&127)<72))last=a}catch{}
+try{let a=JSON.parse(localStorage.nasalReport20);if(a?.length===20&&a.every(n=>Number.isInteger(n)&&n>=0&&n<512&&(n&127)<48))last=a}catch{}
 function home(){
  document.querySelector('main').classList.remove('test');$('#quiz').hidden=true;render();scrollTo(0,0)
 }
@@ -114,20 +114,20 @@ function page(html){
  clean();document.querySelector('main').classList.add('test');$('#quiz').hidden=false;$('#quiz').innerHTML=html;$('#note').textContent='';scrollTo(0,0)
 }
 function launch(){
- popup('测测你的疆普有多标准','先听音选词，再用拼音打出指定的字。两关各 12 题，每题 1 分。<p>完成后查看 in、ing、en、eng、an、ang 的听辨和拼写表现，生成分享图。只评本轮答题，不评口音或口语水平。</p>'+btn('开始挑战','dialog.close();begin()')+(last?btn('查看上次报告','dialog.close();report()'):''))
+ popup('测测你的疆普有多标准','先听音选词，再用拼音打出指定的字。听辨 12 题，拼写 8 题，每题 1 分。<p>完成后查看 in、ing、en、eng 的听辨和拼写表现，生成分享图。只评本轮答题，不评口音或口语水平。</p>'+btn('开始挑战','dialog.close();begin()')+(last?btn('查看上次报告','dialog.close();report()'):''))
 }
 function begin(){
- const groups=[0,1,2].map(n=>shuffle(range(n).filter(i=>i%2===0).map(i=>i/2)))
- round=[0,1].flatMap(()=>shuffle(groups.flatMap(g=>g.splice(0,4).map((p,j)=>2*p+j%2))))
+ const groups=[0,1].map(n=>shuffle(range(n).filter(i=>i%2===0).map(i=>i/2)))
+ round=[0,1].flatMap(part=>shuffle(groups.flatMap(g=>g.splice(0,part?4:6).map((p,j)=>2*p+j%2))))
  answers=[];question()
 }
 function exitQuiz(){popup('退出本轮挑战？','未完成的进度不会保存。'+btn('退出挑战','dialog.close();home()'));dialog.lastElementChild.textContent='继续挑战'}
 function question(){
  let j=answers.length
- if(j===24){last=answers.slice();try{localStorage.nasalReport24=JSON.stringify(last)}catch{}report();return}
+ if(j===20){last=answers.slice();try{localStorage.nasalReport20=JSON.stringify(last)}catch{}report();return}
  let target=round[j],a=flat[target],k=a[2]
  marked=false;heard=false
- page('<div class="spread"><b>疆普挑战 · '+(j<12?'听辨':'拼写')+'</b><button onclick="exitQuiz()">退出</button></div><div class="meter">'+(j+1)+' / 24<div><i style="width:'+100*(j+1)/24+'%"></i></div></div>'+
+ page('<div class="spread"><b>疆普挑战 · '+(j<12?'听辨':'拼写')+'</b><button onclick="exitQuiz()">退出</button></div><div class="meter">'+(j+1)+' / 20<div><i style="width:'+100*(j+1)/20+'%"></i></div></div>'+
  (j<12?'<h1>你听到的是？</h1>'+'<div class=duo>'+btn('▶　播放题音','play('+target+')')+btn(rateTitle()+' ▾','speed(this,'+target+')')+'</div>'+'<div class="row">'+[target&~1,target|1].map(n=>'<button onclick="grade('+n+')"><b>'+flat[n][0]+'</b><span>'+flat[n][1]+'</span></button>').join('')+'</div>':
  '<h1>'+[...a[0]].map((v,i)=>i===k?'<em><u>'+v+'</u></em>':v).join('')+'</h1>请输入「'+a[0][k]+'」的完整拼音<form onsubmit="spell(event)"><input aria-label="挑战拼音" placeholder="英文键盘，不带声调" required maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('提交答案','')+'</form>')+'<div id="result" role="status"></div>')
 }
@@ -147,21 +147,21 @@ function grade(choice){
  if(n!==choice&&!miss.includes(n)){miss.push(n);save()}
  $('#quiz form')?.remove()
  document.querySelectorAll('#quiz .row button').forEach(b=>b.disabled=true)
- $('#result').innerHTML='<p><b>'+(n===choice?'答对了！':'你选了 '+syll(choice)+'，正确的是 ')+flat[n][0]+' '+flat[n][1]+'</b></p><p>'+tip(flat[n])+'</p><button class="link" onclick="play('+n+')">▶ 听示范</button>'+btn(j===23?'查看个人报告':j===11?'进入拼写关':'下一题','question()')
+ $('#result').innerHTML='<p><b>'+(n===choice?'答对了！':'你选了 '+syll(choice)+'，正确的是 ')+flat[n][0]+' '+flat[n][1]+'</b></p><p>'+tip(flat[n])+'</p><button class="link" onclick="play('+n+')">▶ 听示范</button>'+btn(j===19?'查看个人报告':j===11?'进入拼写关':'下一题','question()')
  $('#result').scrollIntoView({block:'nearest'})
 }
 function summary(){
  let count=a=>a.filter(x=>!(x&128)).length
  let rows=endings.map(e=>{let set=last.filter(x=>endOf(x&127)===e);return [e,count(set.filter(x=>x<256)),count(set.filter(x=>x>=256)),count(set)]})
  let bad=last.filter(x=>x&128),min=Math.min(...rows.map(r=>r[3])),weak=rows.filter(r=>r[3]===min).map(r=>r[0])
- return {rows,bad,score:count(last),listen:count(last.slice(0,12)),type:count(last.slice(12)),focus:min===4?'六种韵尾全部答对':weak.length===6?'从 in 和 ing 开始练':'优先练习 '+weak.join('、')}
+ return {rows,bad,score:count(last),listen:count(last.slice(0,12)),type:count(last.slice(12)),focus:min===5?'四种韵尾全部答对':weak.length===4?'从 in 和 ing 开始练':'优先练习 '+weak.join('、')}
 }
 function drill(){
  let a=summary().bad;home();region=null;start(a[0]<256?0:2,a.map(n=>n&127))
 }
 function report(){
  const {rows,bad,score,listen,type,focus}=summary()
- page('<div class="spread"><b>我的前后鼻音报告</b><button onclick="home()">返回练习</button></div><div class="points">'+score+' <small>/ 24</small></div>听辨 '+listen+' / 12　 ·　 拼写 '+type+' / 12<table><tr><th>韵尾</th><th>听辨</th><th>拼写</th><th>总计</th></tr>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i?' / '+(i===3?4:2):'')+'</td>').join('')+'</tr>').join('')+'</table><h3>'+focus+'</h3><p>'+(bad.length?(listen<type?'先交替听词对，再遮住拼音盲听。':type<listen?'先默写出错的字，再检查末尾有没有 g。':'先听示范，再跟读并默写错词。'):'换一组词音再试试。')+'</p>'+btn('分享给朋友','shareCard()')+'<div class="row">'+(bad.length?'<button onclick="drill()">复练错词</button>':'')+'<button onclick="begin()">再挑战一次</button></div><p>仅反映本轮听辨和拼写表现</p>'+(bad.length?'<h3>错题回顾 · 点词听示范</h3>'+bad.map(x=>'<button class="mistake" onclick="play('+(x&127)+')">'+(x<256?'听辨':'拼写')+'　▶ '+flat[x&127][0]+'　'+syll((x&127)^1)+' → '+syll(x&127)+'</button>').join(''):''))
+ page('<div class="spread"><b>我的前后鼻音报告</b><button onclick="home()">返回练习</button></div><div class="points">'+score+' <small>/ 20</small></div>听辨 '+listen+' / 12　 ·　 拼写 '+type+' / 8<table><tr><th>韵尾</th><th>听辨</th><th>拼写</th><th>总计</th></tr>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i?' / '+(i===3?5:i===1?3:2):'')+'</td>').join('')+'</tr>').join('')+'</table><h3>'+focus+'</h3><p>'+(bad.length?(listen*8<type*12?'先交替听词对，再遮住拼音盲听。':type*12<listen*8?'先默写出错的字，再检查末尾有没有 g。':'先听示范，再跟读并默写错词。'):'换一组词音再试试。')+'</p>'+btn('分享给朋友','shareCard()')+'<div class="row">'+(bad.length?'<button onclick="drill()">复练错词</button>':'')+'<button onclick="begin()">再挑战一次</button></div><p>仅反映本轮听辨和拼写表现</p>'+(bad.length?'<h3>错题回顾 · 点词听示范</h3>'+bad.map(x=>'<button class="mistake" onclick="play('+(x&127)+')">'+(x<256?'听辨':'拼写')+'　▶ '+flat[x&127][0]+'　'+syll((x&127)^1)+' → '+syll(x&127)+'</button>').join(''):''))
 }
 async function shareCard(){
  let {rows,score,listen,type,focus}=summary()
@@ -170,9 +170,9 @@ async function shareCard(){
  let img=new Image();img.src=getComputedStyle($('header')).backgroundImage.slice(5,-2);await img.decode()
  g.drawImage(img,0,-37,450,300);g.fillStyle='white';g.beginPath();g.roundRect(0,225,450,460,25);g.fill()
  function label(t,y,size,color='#082e30',x=225){g.fillStyle=color;g.textAlign='center';g.font='bold '+size+'px system-ui, sans-serif';g.fillText(t,x,y)}
- label('鼻音小站',36,20,'white',65);label('我的疆普挑战成绩',268,23);label(score+' / 24',334,56,'#008879');label('听辨 '+listen+' / 12     ·     拼写 '+type+' / 12',370,18)
- rows.forEach(([e,a,b,n],i)=>{let y=404+25*i;label(e,y,18,'#075654',65);label(n+'/4',y,17,'#075654',382);for(let j=0;j<4;j++){g.fillStyle=j<n?'#00af9a':'#deeeeb';g.fillRect(110+j*59,y-12,54,12)}})
- label(focus,568,17);label('测测你的疆普有多标准',604,23,'#007f75');label('前后鼻音听辨与拼写练习 · 仅代表本轮表现',635,14,'#526164')
+ label('鼻音小站',36,20,'white',65);label('我的疆普挑战成绩',268,23);label(score+' / 20',334,56,'#008879');label('听辨 '+listen+' / 12     ·     拼写 '+type+' / 8',370,18)
+ rows.forEach(([e,a,b,n],i)=>{let y=410+32*i;label(e,y,18,'#075654',65);label(n+'/5',y,17,'#075654',382);for(let j=0;j<5;j++){g.fillStyle=j<n?'#00af9a':'#deeeeb';g.fillRect(110+j*47,y-12,43,12)}})
+ label(focus,551,19);label('测测你的疆普有多标准',604,23,'#007f75');label('前后鼻音听辨与拼写练习 · 仅代表本轮表现',635,14,'#526164')
  let blob=await new Promise(r=>c.toBlob(r));posterFile=new File([blob],'疆普挑战.png',{type:'image/png'})
  let can=false;try{can=navigator.canShare?.({files:[posterFile]})}catch{}
  popup('分享成绩','<img style="display:block;width:100%;max-height:46vh;object-fit:contain" alt="我的疆普挑战成绩图" src="'+c.toDataURL()+'"><p id="sharemsg">长按图片保存，或下载后发给朋友。</p>'+(can?btn('系统分享','sendPoster()'):'')+'<a download="疆普挑战.png" style="display:block;text-align:center;padding-top:12px;color:teal" href="'+c.toDataURL()+'">下载成绩图</a>')
@@ -180,5 +180,5 @@ async function shareCard(){
 }
 async function sendPoster(){try{await navigator.share({files:[posterFile],title:'测测你的疆普有多标准'})}catch(e){if(e.name!=='AbortError')$('#sharemsg').textContent='请下载图片后分享。'}}
 
-window.addEventListener('pagehide',clean);start(0,[0,2,48,4,6,54].map(n=>n+Math.floor(Math.random()*2)))
+window.addEventListener('pagehide',clean);start(0,[0,2,4,6,8,10,12,14,16,18,20,22].map(n=>n+Math.floor(Math.random()*2)))
 </script></html>
